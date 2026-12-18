@@ -1,0 +1,1 @@
+debian12-arm64.qcow2 filter=lfs diff=lfs merge=lfs -text

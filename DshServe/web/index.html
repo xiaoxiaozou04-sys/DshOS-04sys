@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DshOS Server · 控制台</title>
+<style>
+:root{
+  --bg:#07111f;--panel:#0e1b2e;--panel2:#12243c;--line:#1d3557;
+  --blue:#38bdf8;--cyan:#22d3ee;--green:#34d399;--amber:#fbbf24;--red:#f87171;
+  --text:#e2e8f0;--muted:#7c90ab;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe UI",Roboto,"Microsoft YaHei",sans-serif;padding:18px;max-width:1280px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:18px}
+.brand{display:flex;align-items:center;gap:12px}
+.whale{font-size:34px;filter:drop-shadow(0 0 12px var(--blue))}
+.brand h1{font-size:22px;background:linear-gradient(90deg,var(--blue),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand .sub{color:var(--muted);font-size:12px}
+.status{display:flex;align-items:center;gap:8px;color:var(--green);font-size:13px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green);animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.4}}
+.grid{display:grid;gap:14px}
+.cards{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.main{grid-template-columns:2fr 1fr}
+@media(max-width:860px){.main{grid-template-columns:1fr}}
+.card{background:linear-gradient(160deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.metric .label{color:var(--muted);font-size:12px;letter-spacing:.5px}
+.metric .value{font-size:30px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+.metric .unit{font-size:14px;color:var(--muted);margin-left:2px}
+.metric .bar{height:4px;background:#1a2c45;border-radius:4px;margin-top:10px;overflow:hidden}
+.metric .bar i{display:block;height:100%;border-radius:4px;transition:width .4s}
+h2{font-size:14px;color:var(--blue);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+h2 .tag{margin-left:auto;font-size:11px;color:var(--muted);font-weight:400}
+canvas{width:100%;height:220px;display:block}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500;font-size:12px}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600}
+.badge.run{background:rgba(52,211,153,.15);color:var(--green)}
+.badge.stop{background:rgba(248,113,113,.15);color:var(--red)}
+.badge.on{background:rgba(56,189,248,.15);color:var(--blue)}
+.logbox{height:260px;overflow:auto;font:12px/1.6 ui-monospace,Consolas,monospace;background:#050d18;border-radius:8px;padding:10px}
+.logbox div{white-space:nowrap}
+.lv-INFO{color:var(--cyan)}.lv-WARN{color:var(--amber)}.lv-ERROR,.lv-CRITICAL{color:var(--red)}.lv-DEBUG{color:var(--muted)}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tab{background:var(--panel2);border:1px solid var(--line);color:var(--muted);padding:6px 12px;border-radius:8px;cursor:pointer;font-size:12px}
+.tab.active{background:var(--blue);color:#04121f;border-color:var(--blue);font-weight:600}
+.hint{color:var(--muted);font-size:12px;margin-top:10px}
+.btn{background:var(--panel2);border:1px solid var(--line);color:var(--text);padding:5px 10px;border-radius:6px;cursor:pointer;font-size:12px}
+.btn:hover{border-color:var(--blue);color:var(--blue)}
+.kv-val{font-family:ui-monospace,monospace;color:var(--cyan);word-break:break-all}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="whale">🐋</div>
+    <div><h1>DshOS Server</h1><div class="sub">鲸鱼服务器控制台 · Powered by DSH</div></div>
+  </div>
+  <div class="status"><span class="dot"></span><span id="conn">连接中…</span></div>
+</header>
+
+<div class="grid cards" id="metrics"></div>
+
+<div class="grid main" style="margin-top:14px">
+  <div class="grid" style="align-content:start">
+    <div class="card">
+      <h2>实时性能 <span class="tag" id="uptime">运行 0s</span></h2>
+      <canvas id="chart" width="720" height="220"></canvas>
+    </div>
+    <div class="card">
+      <h2>运行状态 <span class="tag" id="sysinfo"></span></h2>
+      <div class="tabs">
+        <div class="tab active" data-t="services">服务</div>
+        <div class="tab" data-t="jobs">定时任务</div>
+        <div class="tab" data-t="kv">KV 存储</div>
+        <div class="tab" data-t="events">事件</div>
+      </div>
+      <div id="tabcontent"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>实时日志 <span class="tag"><button class="btn" onclick="clearLogs()">清空</button></span></h2>
+    <div class="logbox" id="logs"></div>
+    <div class="hint">每 2 秒自动刷新 · 登录用 <code>POST /api/auth/login</code></div>
+  </div>
+</div>
+
+<script>
+let hist=[], curTab='services', token=localStorage.getItem('dshos_token')||'';
+const tokHeader=()=>token?{'Authorization':'Bearer '+token}:{};
+
+function metricCard(label,key,unit,color){
+  return `<div class="card metric"><div class="label">${label}</div>
+    <div class="value"><span id="m-${key}">--</span><span class="unit">${unit}</span></div>
+    <div class="bar"><i id="b-${key}" style="width:0;background:${color}"></i></div></div>`;
+}
+document.getElementById('metrics').innerHTML=
+  metricCard('CPU 使用率','cpu','%','#38bdf8')+
+  metricCard('内存使用率','mem','%','#22d3ee')+
+  metricCard('磁盘使用率','disk','%','#fbbf24')+
+  metricCard('网络下行','net_rx','B/s','#34d399')+
+  metricCard('运行时长','uptime','','#a78bfa');
+
+async function api(path,opts={}){
+  const r=await fetch(path,{...opts,headers:{...tokHeader(),...(opts.headers||{})}});
+  if(!r.ok) throw new Error(r.status+' '+ (await r.text()).slice(0,80));
+  return r.json();
+}
+function fmtBytes(n){n=n||0;return n>1048576?(n/1048576).toFixed(1)+'M':n>1024?(n/1024).toFixed(1)+'K':n+''}
+
+async function refresh(){
+  try{
+    const m=await api('/api/metrics/current');
+    document.getElementById('m-cpu').textContent=m.cpu??0;
+    document.getElementById('m-mem').textContent=m.mem??0;
+    document.getElementById('m-disk').textContent=m.disk??0;
+    document.getElementById('m-net_rx').textContent=fmtBytes(m.net_rx);
+    document.getElementById('b-cpu').style.width=(m.cpu||0)+'%';
+    document.getElementById('b-mem').style.width=(m.mem||0)+'%';
+    document.getElementById('b-disk').style.width=(m.disk||0)+'%';
+    document.getElementById('conn').textContent='在线 · '+new Date().toLocaleTimeString();
+    document.querySelector('.status').style.color='var(--green)';
+
+    const h=await api('/api/metrics/history?n=60');
+    hist=h.points||[]; drawChart();
+
+    const health=await api('/api/system/health');
+    document.getElementById('uptime').textContent='运行 '+fmtUptime(health.uptime);
+    document.getElementById('sysinfo').textContent=`${m.load?.join(' / ')||''} · ${m.processes||0} 进程`;
+
+    const lg=await api('/api/logs?n=200');
+    const box=document.getElementById('logs');
+    box.innerHTML=lg.map(x=>`<div class="lv-${x.level}">${x.time} [${x.level}] ${esc(x.message)}</div>`).join('');
+    box.scrollTop=box.scrollHeight;
+
+    await refreshTab();
+  }catch(e){
+    document.getElementById('conn').textContent='离线: '+e.message;
+    document.querySelector('.status').style.color='var(--red)';
+  }
+}
+function fmtUptime(s){s=s||0;const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return (d?d+'d ':'')+(h?h+'h ':'')+m+'m'}
+function esc(s){return String(s).replace(/[<>]/g,c=>c==='<'?'&lt;':'&gt;')}
+
+function drawChart(){
+  const c=document.getElementById('chart'),x=c.getContext('2d');
+  const W=c.width,H=c.height;x.clearRect(0,0,W,H);
+  x.strokeStyle='#1d3557';x.lineWidth=1;
+  for(let i=0;i<=4;i++){const y=H*i/4;x.beginPath();x.moveTo(0,y);x.lineTo(W,y);x.stroke()}
+  if(hist.length<2)return;
+  const series=[['cpu','#38bdf8'],['mem','#22d3ee'],['disk','#fbbf24']];
+  series.forEach(([key,color])=>{
+    x.strokeStyle=color;x.lineWidth=2;x.beginPath();
+    hist.forEach((p,i)=>{const px=i/(hist.length-1)*W,py=H-(p[key]||0)/100*H;i?x.lineTo(px,py):x.moveTo(px,py)});
+    x.stroke();
+  });
+}
+
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active');curTab=t.dataset.t;refreshTab();
+});
+async function refreshTab(){
+  const el=document.getElementById('tabcontent');
+  try{
+    if(curTab==='services'){
+      const d=await api('/api/services');
+      el.innerHTML='<table><tr><th>服务</th><th>状态</th><th>运行次数</th><th>操作</th></tr>'+
+        d.map(s=>`<tr><td>${esc(s.name)}<br><small style="color:var(--muted)">${esc(s.description||'')}</small></td>
+        <td><span class="badge ${s.status==='running'?'run':'stop'}">${s.status}</span></td>
+        <td>${s.runs} / err ${s.errors}</td>
+        <td><button class="btn" onclick="svc('${s.name}','${s.status==='running'?'stop':'start'}')">${s.status==='running'?'停止':'启动'}</button>
+        <button class="btn" onclick="svc('${s.name}','restart')">重启</button></td></tr>`).join('')+'</table>';
+    }else if(curTab==='jobs'){
+      const d=await api('/api/jobs');
+      el.innerHTML='<table><tr><th>任务</th><th>表达式</th><th>状态</th><th>次数</th></tr>'+
+        d.map(j=>`<tr><td>${esc(j.name)}</td><td><code>${esc(j.expr)}</code></td>
+        <td><span class="badge ${j.enabled?'on':'stop'}">${j.enabled?'启用':'停用'}</span></td><td>${j.runs}</td></tr>`).join('')+'</table>';
+    }else if(curTab==='kv'){
+      const d=await api('/api/kv');
+      const keys=Object.keys(d);
+      el.innerHTML=keys.length?'<table><tr><th>键</th><th>值</th></tr>'+
+        keys.map(k=>`<tr><td>${esc(k)}</td><td class="kv-val">${esc(JSON.stringify(d[k]))}</td></tr>`).join('')+'</table>':'<div class="hint">暂无数据</div>';
+    }else if(curTab==='events'){
+      const d=await api('/api/events');
+      el.innerHTML='<table><tr><th>时间</th><th>类型</th><th>内容</th></tr>'+
+        d.map(e=>`<tr><td>${new Date(e.ts*1000).toLocaleString()}</td><td>${esc(e.kind)}</td><td>${esc(e.message)}</td></tr>`).join('')+'</table>';
+    }
+  }catch(e){el.innerHTML='<div class="hint">需要管理员令牌：'+esc(e.message)+'</div>'}
+}
+async function svc(name,action){
+  try{await api('/api/services/'+name+'/'+action,{method:'POST'});refreshTab()}catch(e){alert('操作失败: '+e.message)}
+}
+async function clearLogs(){try{await api('/api/logs',{method:'DELETE'});refresh()}catch(e){alert(e.message)}}
+
+refresh();setInterval(refresh,2000);
+</script>
+</body>
+</html>

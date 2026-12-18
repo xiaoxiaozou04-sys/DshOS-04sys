@@ -1,0 +1,28 @@
+{
+  "server": {
+    "host": "0.0.0.0",
+    "port": 8326,
+    "threads": 16,
+    "name": "DshOS Server",
+    "debug": false,
+    "gzip": true,
+    "cors": true
+  },
+  "security": {
+    "secret": "dshos-change-me-in-production-please",
+    "token_ttl": 3600,
+    "max_login_attempts": 5,
+    "bcrypt_rounds": 12
+  },
+  "paths": {
+    "data": "data",
+    "logs": "data/logs",
+    "web": "web"
+  },
+  "log": {
+    "level": "INFO",
+    "file": "data/server.log",
+    "max_bytes": 10485760,
+    "backup_count": 3
+  }
+}

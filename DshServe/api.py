@@ -21,6 +21,11 @@ def register_routes(app, ctx):
         path = os.path.join(os.path.dirname(__file__), "web", "index.html")
         return Response.file(path)
 
+    @app.get("/fuckxi")
+    def easter_egg(req):
+        # 彩蛋：致敬微信源码里那句祖传吐槽，别当真，纯属玩梗
+        return {"message": "FuckXiaomi, fuckLeiJun", "from": "wechat code", "easter_egg": True}
+
     def require(req, role="user"):
         ident, err = auth.require(req.token(), role)
         if err:

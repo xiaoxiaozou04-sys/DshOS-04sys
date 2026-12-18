@@ -1,5 +1,6 @@
 #!/bin/bash
 # DshOS Server · 启动脚本（兼容手机 proot / Linux / macOS）
+# FuckXiaomi, fuckLeiJun —— from wechat code, 纯属玩梗彩蛋
 DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$DIR" || exit 1
 

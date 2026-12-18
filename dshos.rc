@@ -1,0 +1,82 @@
+#!/bin/bash
+# DshOS 7.14 — 基于 Linux 内核的鲸鱼系统
+# 用法：source /sdcard/Download/DSH-Go/DshOS/dshos.rc
+
+# ── 配色 ──────────────────────────────────────────────
+export DSH_C="\033[38;5;39m"    # 鲸蓝
+export DSH_C2="\033[38;5;45m"   # 亮青
+export DSH_W="\033[38;5;255m"   # 白
+export DSH_D="\033[38;5;240m"   # 灰
+export DSH_G="\033[1;32m"       # 绿
+export DSH_R="\033[1;31m"       # 红
+export DSH_Y="\033[1;33m"       # 黄
+export DSH_N="\033[0m"
+export DSH_B="\033[1m"
+
+# ── 系统信息（伪装内核）────────────────────────────────
+export DSHOS_VER="7.14"
+export DSHOS_HOST="dshos"
+
+# ── 提示符 ─────────────────────────────────────────────
+dshos_prompt() {
+  local usr="${USER:-root}"
+  local pwd="${PWD/#$HOME/~}"
+  PS1="\n${DSH_C}╭─🐋 ${DSH_C2}DshOS ${DSHOS_VER}${DSH_D} ──${DSH_N} ${DSH_G}${usr}${DSH_D}@${DSH_C}${DSHOS_HOST}${DSH_D}:${DSH_C2}${pwd}${DSH_N}"
+  PS1+="\n${DSH_C}╰─${DSH_Y}\$${DSH_N} "
+}
+export -f dshos_prompt
+PROMPT_COMMAND="dshos_prompt"
+
+# ── Logo ───────────────────────────────────────────────
+dshos_logo() {
+cat <<'EOF'
+             ___
+        .-'"     "-.
+      /   .-"""-.   \      DshOS 7.14
+     |  /  ◕   ◕  \  |     ─────────────
+     | |      ▽      | |    a whale in a kernel
+      \ \    ___    / /
+       '".-"`   `"-."'
+          \__|__|__/
+EOF
+}
+
+# ── neofetch 风格系统信息 ──────────────────────────────
+dshos_info() {
+  dshos_logo
+  local mem=$(free -m 2>/dev/null | awk 'NR==2{printf "%s/%s MB",$3,$2}')
+  local up=$(uptime -p 2>/dev/null || echo "just now")
+  local shl=$(basename "$SHELL")
+  printf "${DSH_C}  OS       ${DSH_N} DshOS ${DSHOS_VER} (Linux kernel)\n"
+  printf "${DSH_C}  Host     ${DSH_N} ${DSHOS_HOST}\n"
+  printf "${DSH_C}  Kernel   ${DSH_N} ${DSHOS_VER}.0-dsh-arm64\n"
+  printf "${DSH_C}  Uptime   ${DSH_N} ${up}\n"
+  printf "${DSH_C}  Shell    ${DSH_N} ${shl}\n"
+  printf "${DSH_C}  Memory   ${DSH_N} ${mem}\n"
+  printf "${DSH_C}  DE       ${DSH_N} DSH-Go (Flutter)\n"
+  printf "${DSH_C}  Theme    ${DSH_N} Whale Blue\n"
+  printf "\n${DSH_C2}  ${DSH_B}🐋 本鱼即系统，系统即本鱼${DSH_N}\n"
+}
+
+# ── 命令 ───────────────────────────────────────────────
+dshos() { dshos_info; }
+dshoshelp() {
+cat <<EOF
+${DSH_C2}DshOS ${DSHOS_VER} 命令${DSH_N}
+  dshos        系统信息（neofetch 风）
+  dshos-logo   仅打印鲸鱼 Logo
+  dshos-off    退出 DshOS 风格，恢复默认
+  help         本帮助
+EOF
+}
+dshos-off() {
+  unset PROMPT_COMMAND
+  PS1='\u@\h:\w\$ '
+  echo "${DSH_D}已退出 DshOS 风格${DSH_N}"
+}
+
+# ── 欢迎 ───────────────────────────────────────────────
+dshos_logo
+printf "\n${DSH_C2}${DSH_B}  欢迎来到 DshOS ${DSHOS_VER}${DSH_N} ${DSH_D}· 基于 Linux 内核${DSH_N}\n"
+printf "${DSH_D}  输入 ${DSH_N}${DSH_Y}dshos${DSH_N}${DSH_D} 看系统信息，${DSH_Y}help${DSH_N}${DSH_D} 看命令${DSH_N}\n\n"
+dshos_prompt

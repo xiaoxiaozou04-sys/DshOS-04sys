@@ -1,0 +1,8 @@
+🐋 DshOS 7.14 — Linux AArch64 Virtual Machine
+─────────────────────────────────────────────
+· 内核    : Debian 12 Linux (AArch64)
+· 内存    : 2048 MB
+· CPU     : cortex-a57 × 4
+· 串口    : stdio (当前终端)
+· 关机    : guest 内 poweroff，或 Ctrl+A X
+─────────────────────────────────────────────

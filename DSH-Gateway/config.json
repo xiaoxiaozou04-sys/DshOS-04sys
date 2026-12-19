@@ -1,0 +1,26 @@
+{
+  "_note": "DSH Gateway Connector 配置：可填多个后端，自动故障转移。key 支持 ${DSHG_KEY} 环境变量（运行时替换）或直接写密钥。",
+  "model": "",
+  "backends": [
+    {
+      "name": "dsh-primary",
+      "url": "http://10.0.2.2:8326/v1",
+      "key": "${DSHG_KEY}",
+      "model": "",
+      "weight": 3,
+      "timeout": 180
+    },
+    {
+      "name": "dsh-backup",
+      "url": "http://127.0.0.1:8326/v1",
+      "key": "",
+      "model": "",
+      "weight": 1,
+      "timeout": 120
+    }
+  ],
+  "proxy": {
+    "host": "0.0.0.0",
+    "port": 8410
+  }
+}

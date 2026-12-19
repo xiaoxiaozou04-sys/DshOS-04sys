@@ -1,0 +1,16 @@
+[Unit]
+Description=DshOS Gateway Connector - OpenAI compatible proxy with failover
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/dshgw
+ExecStart=/usr/bin/python3 /opt/dshgw/bin/dshgw.py serve --host 0.0.0.0 --port 8410
+Restart=on-failure
+RestartSec=3
+LimitNOFILE=1048576
+
+[Install]
+WantedBy=multi-user.target

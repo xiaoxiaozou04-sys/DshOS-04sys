@@ -1,0 +1,17 @@
+[Unit]
+Description=DshOS Workstation - Linux workstation control system
+After=network-online.target nginx.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/dshos-workstation
+ExecStart=/usr/bin/python3 /opt/dshos-workstation/bin/dshos-ws.py --host 0.0.0.0 --port 8400
+Restart=on-failure
+RestartSec=3
+LimitNOFILE=1048576
+NoNewPrivileges=false
+
+[Install]
+WantedBy=multi-user.target

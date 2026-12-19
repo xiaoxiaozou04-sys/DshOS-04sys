@@ -74,7 +74,7 @@ source /path/to/dshos.rc
 
 ## 许可
 
-见 [LICENSE](LICENSE)。
+[MIT License](LICENSE) — 可自由使用、修改、分发，只需保留版权声明。
 
 ---
 
